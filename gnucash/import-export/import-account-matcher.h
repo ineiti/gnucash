@@ -122,6 +122,20 @@ Account * gnc_import_select_account(GtkWidget *parent,
                                     gboolean * ok_pressed
                                    );
 
+/** Walk @a view and return the string form of every expanded GtkTreePath
+ *  (e.g. "0:2") in tree-walk order. The returned array is NULL-
+ *  terminated and must be freed with g_strfreev(). Exposed for tests;
+ *  also used internally to persist the account picker's expansion
+ *  state between invocations. */
+gchar **gnc_import_matcher_collect_expanded_rows (GtkTreeView *view);
+
+/** Expand each path in @a paths (a NULL-terminated array of GtkTreePath
+ *  strings) on @a view. Unknown / malformed entries are ignored so the
+ *  call is safe to run against a tree whose model has changed since
+ *  the paths were saved. */
+void gnc_import_matcher_restore_expanded_rows (GtkTreeView *view,
+                                               const gchar * const *paths);
+
 #ifdef __cplusplus
 }
 #endif

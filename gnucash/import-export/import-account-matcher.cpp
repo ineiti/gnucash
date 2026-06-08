@@ -142,6 +142,49 @@ static gpointer test_acct_online_id_match(Account *acct, gpointer data)
 }
 
 
+/**********************************************************
+ * Expansion-state helpers
+ *
+ * These let the dialog remember which parent nodes the user had open
+ * the last time it was used so they don't have to navigate back into
+ * the tree on every import. The helpers operate on a plain GtkTreeView
+ * so they are easy to unit-test without standing up the whole picker.
+ **********************************************************/
+
+static void
+collect_expanded_cb (GtkTreeView *view, GtkTreePath *path, gpointer user_data)
+{
+    auto out = static_cast<GPtrArray *> (user_data);
+    g_ptr_array_add (out, gtk_tree_path_to_string (path));
+}
+
+gchar **
+gnc_import_matcher_collect_expanded_rows (GtkTreeView *view)
+{
+    GPtrArray *out = g_ptr_array_new ();
+    if (view)
+        gtk_tree_view_map_expanded_rows (view, collect_expanded_cb, out);
+    g_ptr_array_add (out, NULL);
+    return (gchar **) g_ptr_array_free (out, FALSE);
+}
+
+void
+gnc_import_matcher_restore_expanded_rows (GtkTreeView *view,
+                                          const gchar * const *paths)
+{
+    if (!view || !paths)
+        return;
+    for (gsize i = 0; paths[i]; ++i)
+    {
+        GtkTreePath *p = gtk_tree_path_new_from_string (paths[i]);
+        if (p)
+        {
+            gtk_tree_view_expand_row (view, p, FALSE);
+            gtk_tree_path_free (p);
+        }
+    }
+}
+
 /***********************************************************
  * build_acct_tree
  *
@@ -425,6 +468,23 @@ Account * gnc_import_select_account(GtkWidget *parent,
         }
         gtk_label_set_text((GtkLabel*)online_id_label, account_description_text);
         build_acct_tree(picker);
+
+        /* Restore the expansion state the user had the last time the
+         * picker was open. */
+        {
+            GVariant *v = gnc_prefs_get_value (GNC_PREFS_GROUP,
+                                               "expanded-rows");
+            if (v)
+            {
+                gsize n = 0;
+                const gchar **saved = g_variant_get_strv (v, &n);
+                gnc_import_matcher_restore_expanded_rows (
+                    GTK_TREE_VIEW (picker->account_tree), saved);
+                g_free (saved);
+                g_variant_unref (v);
+            }
+        }
+
         gtk_window_set_modal(GTK_WINDOW(picker->dialog), TRUE);
         g_signal_connect(picker->account_tree, "row-activated",
                          G_CALLBACK(account_tree_row_activated_cb), picker);
@@ -480,6 +540,16 @@ Account * gnc_import_select_account(GtkWidget *parent,
             }
         }
         while (response == GNC_RESPONSE_NEW);
+
+        /* Save which parent nodes the user had expanded so the next
+         * open of the picker starts with the same view. */
+        {
+            gchar **paths = gnc_import_matcher_collect_expanded_rows (
+                GTK_TREE_VIEW (picker->account_tree));
+            GVariant *v = g_variant_new_strv ((const gchar * const *) paths, -1);
+            gnc_prefs_set_value (GNC_PREFS_GROUP, "expanded-rows", v);
+            g_strfreev (paths);
+        }
 
         g_object_unref(G_OBJECT(builder));
         gnc_save_window_size (GNC_PREFS_GROUP, GTK_WINDOW(picker->dialog));
