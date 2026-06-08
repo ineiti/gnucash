@@ -99,6 +99,9 @@ struct _GnucashSheet
     GFunc open_doclink_cb;
     gpointer open_doclink_cb_data;
 
+    GFunc double_click_cb;
+    gpointer double_click_cb_data;
+
     int pos, bound; /** Corresponds to GtkEditable's current_pos and selection_bound */
 
 };

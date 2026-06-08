@@ -116,6 +116,17 @@ gboolean gnucash_sheet_is_read_only (GnucashSheet *sheet);
 
 void gnucash_sheet_set_has_focus (GnucashSheet *sheet, gboolean has_focus);
 
+/** Decide whether a button-press event represents a double-click on the
+ * left mouse button. Pure function so it can be unit-tested without a
+ * live GnucashSheet widget.
+ *
+ * @param event_type The GdkEventType from the GdkEventButton.
+ * @param button     The button number from the GdkEventButton.
+ * @return TRUE when the event is a double-click on button 1.
+ */
+gboolean gnucash_sheet_event_is_double_click (GdkEventType event_type,
+                                              guint button);
+
 #ifdef __cplusplus
 }
 #endif

@@ -120,6 +120,7 @@ void gsr_default_doclink_handler ( GNCSplitReg *w );
 void gsr_default_doclink_open_handler ( GNCSplitReg *w );
 void gsr_default_doclink_remove_handler ( GNCSplitReg *w );
 static void gsr_default_doclink_from_sheet_handler ( GNCSplitReg *w );
+static void gsr_default_double_click_from_sheet_handler ( GNCSplitReg *w );
 
 static void gsr_emit_simple_signal       ( GNCSplitReg *gsr, const char *sigName );
 static void gsr_emit_help_changed        ( GnucashRegister *reg, gpointer user_data );
@@ -461,6 +462,10 @@ gsr_create_table( GNCSplitReg *gsr )
     // setup the callback for when the doclink cell clicked on
     gnucash_register_set_open_doclink_cb (gsr->reg,
         (GFunc)gsr_default_doclink_from_sheet_handler, gsr);
+
+    // setup the callback for double-clicking on a transaction row
+    gnucash_register_set_double_click_cb (gsr->reg,
+        (GFunc)gsr_default_double_click_from_sheet_handler, gsr);
 
     gtk_widget_show ( GTK_WIDGET(gsr->reg) );
     g_signal_connect (gsr->reg, "activate_cursor",
@@ -1350,6 +1355,14 @@ gsr_default_doclink_from_sheet_handler (GNCSplitReg *gsr)
         gnc_doclink_open_uri (GTK_WINDOW (gsr->window), uri);
 
     g_free (uri);
+}
+
+static void
+gsr_default_double_click_from_sheet_handler (GNCSplitReg *gsr)
+{
+    if (!gsr)
+        return;
+    gsr_emit_simple_signal (gsr, "expand_ent");
 }
 
 void

@@ -1417,6 +1417,12 @@ gnucash_sheet_check_grab (GnucashSheet *sheet)
     }
 }
 
+gboolean
+gnucash_sheet_event_is_double_click (GdkEventType event_type, guint button)
+{
+    return event_type == GDK_2BUTTON_PRESS && button == 1;
+}
+
 static gboolean
 gnucash_sheet_button_press_event (GtkWidget *widget, GdkEventButton *event)
 {
@@ -1481,6 +1487,22 @@ gnucash_sheet_button_press_event (GtkWidget *widget, GdkEventButton *event)
     vcell = gnc_table_get_virtual_cell (table, new_virt_loc.vcell_loc);
     if (vcell == NULL)
         return TRUE;
+
+    /* A double-click on button 1 invokes the registered double_click_cb,
+     * which a higher layer (gnc-split-reg) hooks to "expand/collapse this
+     * transaction". The check is done here, before the single-press
+     * filter below, because GDK dispatches a BUTTON_PRESS, BUTTON_RELEASE,
+     * 2BUTTON_PRESS sequence and we want to react only on the second
+     * press. */
+    if (gnucash_sheet_event_is_double_click (event->type, event->button))
+    {
+        if (sheet->double_click_cb)
+        {
+            (sheet->double_click_cb)(sheet->double_click_cb_data, NULL);
+            return TRUE;
+        }
+        return FALSE;
+    }
 
     if (event->type != GDK_BUTTON_PRESS)
         return FALSE;
