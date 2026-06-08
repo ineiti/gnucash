@@ -80,6 +80,12 @@ option (ODR "Report One Definition Rule violations in tests in a non-Apple Asan 
 set(COMPILE_GSCHEMAS ON CACHE BOOL "Compile the GSettings schema")
 
 
+# Optional suffix appended to the gnucash binary name and the per-user
+# data/config directory so a development build can coexist with an
+# installed gnucash. Empty by default => unchanged behaviour.
+set(GNUCASH_APP_SUFFIX "" CACHE STRING
+    "Suffix appended to binary name and per-user data dir (e.g. \"-dev\")")
+
 # Support for downstream packagers
 set(GNUCASH_BUILD_ID "" CACHE STRING "Overrides the GnuCash build identification (Build ID) which defaults to a description of the vcs commit from which gnucash is built. Distributions may want to insert a package management based version number instead")
 # In addition to the GNUCASH_BUILD_ID environment variable, packagers can overwrite

@@ -730,10 +730,14 @@ static std::string migrate_gnc_datahome()
 
 
 
+#ifndef GNUCASH_APP_SUFFIX
+#define GNUCASH_APP_SUFFIX ""
+#endif
+
 #if defined G_OS_WIN32 ||defined MAC_INTEGRATION
-constexpr auto path_package = PACKAGE_NAME;
+constexpr auto path_package = PACKAGE_NAME GNUCASH_APP_SUFFIX;
 #else
-constexpr auto path_package = PROJECT_NAME;
+constexpr auto path_package = PROJECT_NAME GNUCASH_APP_SUFFIX;
 #endif
 
 // Initialize the user's config directory for gnucash

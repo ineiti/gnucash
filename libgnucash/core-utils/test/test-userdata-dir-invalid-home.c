@@ -38,23 +38,27 @@ struct usr_confpath_strings_struct
 
 typedef struct usr_confpath_strings_struct usr_confpath_strings;
 
+#ifndef GNUCASH_APP_SUFFIX
+#define GNUCASH_APP_SUFFIX ""
+#endif
+
 usr_confpath_strings strs2[] =
 {
     {
         0, "gnc_build_userdata_path",
-        PROJECT_NAME
+        PROJECT_NAME GNUCASH_APP_SUFFIX
     },
     {
         1, "gnc_build_book_path",
-        PROJECT_NAME G_DIR_SEPARATOR_S "books"
+        PROJECT_NAME GNUCASH_APP_SUFFIX G_DIR_SEPARATOR_S "books"
     },
     {
         2, "gnc_build_translog_path",
-        PROJECT_NAME G_DIR_SEPARATOR_S "translog"
+        PROJECT_NAME GNUCASH_APP_SUFFIX G_DIR_SEPARATOR_S "translog"
     },
     {
         3, "gnc_build_data_path",
-        PROJECT_NAME G_DIR_SEPARATOR_S "data"
+        PROJECT_NAME GNUCASH_APP_SUFFIX G_DIR_SEPARATOR_S "data"
     },
     { 0, NULL, NULL },
 };
