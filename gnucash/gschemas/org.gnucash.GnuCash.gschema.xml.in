@@ -20,6 +20,11 @@
       <summary>Character to use as separator between account names</summary>
       <description>This setting determines the character that will be used between components of an account name. Possible values are any single non-alphanumeric unicode character, or any of the following strings: "colon", "slash", "backslash", "dash" and "period".</description>
     </key>
+    <key name="language" type="s">
+      <default>''</default>
+      <summary>UI language override</summary>
+      <description>If non-empty, this language code (e.g. "de", "fr_FR") is used instead of the system locale to translate the GnuCash user interface. The change takes effect after restarting GnuCash. An empty value means "follow the system locale".</description>
+    </key>
     <key name="assoc-head" type="s">
       <default>''</default>
       <summary>Transaction Linked Files head path</summary>

@@ -47,6 +47,7 @@
 #include "gnc-main-window.h"
 
 #include "dialog-preferences.h"
+#include "dialog-language.h"
 #include "dialog-reset-warnings.h"
 #include "dialog-transfer.h"
 #include "dialog-utils.h"
@@ -177,6 +178,7 @@ static void gnc_main_window_cmd_edit_cut (GSimpleAction *simple, GVariant *param
 static void gnc_main_window_cmd_edit_copy (GSimpleAction *simple, GVariant *paramter, gpointer user_data);
 static void gnc_main_window_cmd_edit_paste (GSimpleAction *simple, GVariant *paramter, gpointer user_data);
 static void gnc_main_window_cmd_edit_preferences (GSimpleAction *simple, GVariant *paramter, gpointer user_data);
+static void gnc_main_window_cmd_edit_language (GSimpleAction *simple, GVariant *paramter, gpointer user_data);
 static void gnc_main_window_cmd_view_refresh (GSimpleAction *simple, GVariant *paramter, gpointer user_data);
 static void gnc_main_window_cmd_view_toolbar (GSimpleAction *simple, GVariant *paramter, gpointer user_data);
 static void gnc_main_window_cmd_view_summary (GSimpleAction *simple, GVariant *paramter, gpointer user_data);
@@ -294,6 +296,7 @@ static GActionEntry gnc_menu_actions [] =
     { "EditCopyAction", gnc_main_window_cmd_edit_copy, nullptr, nullptr, nullptr },
     { "EditPasteAction", gnc_main_window_cmd_edit_paste, nullptr, nullptr, nullptr },
     { "EditPreferencesAction", gnc_main_window_cmd_edit_preferences, nullptr, nullptr, nullptr },
+    { "EditLanguageAction", gnc_main_window_cmd_edit_language, nullptr, nullptr, nullptr },
 
     { "ActionsForgetWarningsAction", gnc_main_window_cmd_actions_reset_warnings, nullptr, nullptr, nullptr },
     { "ActionsRenamePageAction", gnc_main_window_cmd_actions_rename_page, nullptr, nullptr, nullptr },
@@ -4918,6 +4921,15 @@ gnc_main_window_cmd_edit_preferences (GSimpleAction *simple,
 {
     GncMainWindow *window = (GncMainWindow*)user_data;
     gnc_preferences_dialog (GTK_WINDOW(window));
+}
+
+static void
+gnc_main_window_cmd_edit_language (GSimpleAction *simple,
+                                   GVariant      *parameter,
+                                   gpointer       user_data)
+{
+    GncMainWindow *window = (GncMainWindow*)user_data;
+    gnc_ui_language_dialog (GTK_WINDOW(window));
 }
 
 static void
