@@ -140,3 +140,45 @@ TEST (GncUnicode, test_simple_identical)
     EXPECT_EQ (gnc_unicode_compare_identical ("alice", "bob"), -1);
     EXPECT_EQ (gnc_unicode_compare_identical ("bob", "alice"), 1);
 }
+
+/* The following tests demonstrate that account-name search ignores
+   diacritics at PRIMARY collation strength, so users can type plain
+   ASCII to find accented account names. */
+
+TEST (GncUnicode, test_ss_base_chars_strips_diacritics)
+{
+    int pos = 0, len = 0;
+    /* "aînés" composed form: a, î (U+00EE), n, é (U+00E9), s */
+    auto result = gnc_unicode_has_substring_base_chars (
+        "aines", "Membres a\xc3\xaen\xc3\xa9s", &pos, &len);
+    EXPECT_TRUE (result);
+    EXPECT_EQ (8, pos);
+    EXPECT_EQ (7, len); /* matches "aînés" — 5 codepoints, 7 UTF-8 bytes */
+}
+
+TEST (GncUnicode, test_ss_base_chars_strips_diacritics_capital)
+{
+    int pos = 0, len = 0;
+    /* Capital letters with accents should also match plain ASCII. */
+    auto result = gnc_unicode_has_substring_base_chars (
+        "Ecole", "\xc3\x89""cole Polytechnique", &pos, &len);
+    EXPECT_TRUE (result);
+    EXPECT_EQ (0, pos);
+}
+
+TEST (GncUnicode, test_ss_base_chars_strips_diacritics_decomposed)
+{
+    int pos = 0, len = 0;
+    /* "aînés" in NFD (decomposed) form: a, i + U+0302, n, e + U+0301, s.
+       ICU should still see this as equivalent to plain "aines". */
+    auto result = gnc_unicode_has_substring_base_chars (
+        "aines", "Membres ai\xcc\x82ne\xcc\x81s", &pos, &len);
+    EXPECT_TRUE (result);
+    EXPECT_EQ (8, pos);
+}
+
+TEST (GncUnicode, test_compare_base_chars_strips_diacritics)
+{
+    EXPECT_EQ (gnc_unicode_compare_base_chars ("aines", "a\xc3\xaen\xc3\xa9s"), 0);
+    EXPECT_EQ (gnc_unicode_compare_base_chars ("AINES", "a\xc3\xaen\xc3\xa9s"), 0);
+}
