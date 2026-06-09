@@ -41,6 +41,7 @@
 #include "gnc-engine.h"
 #include "gnc-glib-utils.h"
 #include "gnc-gobject-utils.h"
+#include "gnc-unicode.h"
 #include "gnc-prefs.h"
 #include "gnc-hooks.h"
 #include "gnc-session.h"
@@ -2805,56 +2806,38 @@ static
 gboolean gnc_tree_view_search_compare (GtkTreeModel *model, gint column,
         const gchar *key, GtkTreeIter *iter, gpointer search_data)
 {
-    gchar *normalized_key;
-    gchar *case_normalized_key = NULL;
     gboolean match = FALSE;
 
-    normalized_key = g_utf8_normalize (key, -1, G_NORMALIZE_NFC);
-    if (normalized_key)
-        case_normalized_key = g_utf8_casefold (normalized_key, -1);
-    if (case_normalized_key)
+    if (!key || !*key)
+        return TRUE;
+
+    /* Match name, code, and description using ICU primary-strength
+       collation so the search ignores both case and diacritics, e.g.
+       typing "aines" finds an account called "aînés". */
+    for (int i = 0; i < 3 && !match; i++)
     {
-        int i;
+        gchar *str = NULL;
+        int pos = 0, len = 0;
 
-        for (i=0;i<3;i++)
+        switch (i)
         {
-            gchar *normalized_string;
-            gchar *case_normalized_string = NULL;
-            gchar *str = NULL;
-
-            switch (i)
-            {
-                case 0:
-                    gtk_tree_model_get(model,iter,GNC_TREE_MODEL_ACCOUNT_COL_NAME,&str,-1);
-                    break;
-                case 1:
-                    gtk_tree_model_get(model,iter,GNC_TREE_MODEL_ACCOUNT_COL_CODE,&str,-1);
-                    break;
-                case 2:
-                    gtk_tree_model_get(model,iter,GNC_TREE_MODEL_ACCOUNT_COL_DESCRIPTION,&str,-1);
-                    break;
-            }
-
-            if (!str)
-                continue;
-
-            normalized_string = g_utf8_normalize (str, -1, G_NORMALIZE_NFC);
-            if (normalized_string)
-                case_normalized_string = g_utf8_casefold (normalized_string, -1);
-            if (case_normalized_string&&NULL!=strstr(case_normalized_string,case_normalized_key))
-                match=TRUE;
-
-            g_free (str);
-            g_free (normalized_string);
-            g_free (case_normalized_string);
-
-            if (match)
+            case 0:
+                gtk_tree_model_get (model, iter, GNC_TREE_MODEL_ACCOUNT_COL_NAME, &str, -1);
+                break;
+            case 1:
+                gtk_tree_model_get (model, iter, GNC_TREE_MODEL_ACCOUNT_COL_CODE, &str, -1);
+                break;
+            case 2:
+                gtk_tree_model_get (model, iter, GNC_TREE_MODEL_ACCOUNT_COL_DESCRIPTION, &str, -1);
                 break;
         }
-    }
 
-    g_free (normalized_key);
-    g_free (case_normalized_key);
+        if (str && *str &&
+            gnc_unicode_has_substring_base_chars (key, str, &pos, &len))
+            match = TRUE;
+
+        g_free (str);
+    }
 
     // inverted return (FALSE means a match)
     return !match;
