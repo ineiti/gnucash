@@ -853,6 +853,51 @@ button_press_cb (GtkWidget *widget, GdkEventButton *event, gpointer *pointer)
         return TRUE;
     }
 
+    /* When the active cell's GtkEntry receives a button-1 double-click, GTK
+     * routes the event to the entry (word selection) and the sheet's own
+     * double-click handler never sees it. Forward to the registered sheet
+     * double-click callback so toggling expand/collapse keeps working on the
+     * anchor row even after that row's cell has become editable. The
+     * editor only covers the currently active cell, so the click position
+     * equals the cursor's current virtual location — record it as the
+     * click loc so the callback sees the right cell. */
+    if (event->button == 1 && event->type == GDK_2BUTTON_PRESS &&
+        sheet->double_click_cb)
+    {
+        sheet->last_button_press_loc = sheet->table->current_cursor_loc;
+        sheet->last_button_press_loc_valid = TRUE;
+        (sheet->double_click_cb)(sheet->double_click_cb_data, NULL);
+        return TRUE;
+    }
+
+    /* GDK only synthesises GDK_2BUTTON_PRESS when both presses land on the
+     * same gdk window. The very first click of a double-click on a cell
+     * that was not yet active goes to the sheet (which moves the cursor
+     * and activates the cell editor); the second click then arrives here
+     * as a plain GDK_BUTTON_PRESS. Detect that pair manually using the
+     * timestamp the sheet recorded for its last press, and treat it as a
+     * synthesised double-click. */
+    if (event->button == 1 && event->type == GDK_BUTTON_PRESS &&
+        sheet->double_click_cb && sheet->last_button_press_cell)
+    {
+        gint dbl_time;
+        GtkSettings *settings = gtk_widget_get_settings (GTK_WIDGET(sheet));
+        const char *cur_cell = gnc_table_get_current_cell_name (sheet->table);
+
+        g_object_get (settings, "gtk-double-click-time", &dbl_time, NULL);
+        if (event->time - sheet->last_button_press_time <= (guint32) dbl_time &&
+            g_strcmp0 (cur_cell, sheet->last_button_press_cell) == 0)
+        {
+            /* The two presses are on the same cell — the sheet's record
+             * from the first press and the cursor where the second press
+             * just arrived. The click loc was set by the first press and
+             * still matches the current cell, so leave it untouched. */
+            g_clear_pointer (&sheet->last_button_press_cell, g_free);
+            (sheet->double_click_cb)(sheet->double_click_cb_data, NULL);
+            return TRUE;
+        }
+    }
+
     if (!gtk_widget_has_focus (GTK_WIDGET(sheet)))
         gtk_widget_grab_focus (GTK_WIDGET(sheet));
 

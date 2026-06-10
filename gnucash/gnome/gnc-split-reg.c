@@ -1360,9 +1360,41 @@ gsr_default_doclink_from_sheet_handler (GNCSplitReg *gsr)
 static void
 gsr_default_double_click_from_sheet_handler (GNCSplitReg *gsr)
 {
+    SplitRegister *reg;
+    CursorClass cursor_class;
+    GnucashSheet *sheet;
+    VirtualLocation click_loc;
+    const char *click_cell_name = NULL;
+
     if (!gsr)
         return;
-    gsr_emit_simple_signal (gsr, "expand_ent");
+
+    reg = gnc_ledger_display_get_split_register (gsr->ledger);
+    cursor_class = gnc_split_register_get_current_cursor_class (reg);
+    sheet = gnucash_register_get_sheet (gsr->reg);
+    if (gnucash_sheet_get_last_click_loc (sheet, &click_loc))
+        click_cell_name = gnc_split_register_click_cell_name (reg, &click_loc);
+
+    /* Only the transfer (MXFRM) column on the anchor transaction row
+     * toggles expand/collapse. Resolving the cell from the click virt_loc
+     * works in both the collapsed layout (where MXFRM is present on the
+     * anchor row) and the expanded layout (where the journal-style cursor
+     * has no cell at that physical column — gnc_split_register_click_cell_name
+     * falls back to the collapsed layout so the same column still triggers
+     * the collapse). */
+    if (!gnc_split_register_double_click_should_toggle (cursor_class,
+                                                        click_cell_name))
+        return;
+
+    /* Toggle directly instead of going through "expand_ent", whose default
+     * handler computes the target state by reading the three "Split" state
+     * widgets (menu item, popup item, toolbar toggle). The menu/toolbar
+     * paths rely on GTK auto-flipping their respective widgets before the
+     * signal handler runs; the double-click path bypasses all three, so
+     * the handler would always read the same state and compute the wrong
+     * target. Drive the register directly here. */
+    gnc_split_register_expand_current_trans (
+        reg, !gnc_split_register_current_trans_expanded (reg));
 }
 
 void

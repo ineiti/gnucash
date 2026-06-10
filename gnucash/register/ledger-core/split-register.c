@@ -314,6 +314,51 @@ gnc_split_register_current_trans_expanded (SplitRegister* reg)
     return info->trans_expanded;
 }
 
+gboolean
+gnc_split_register_double_click_should_toggle (CursorClass cursor_class,
+                                               const char *cell_name)
+{
+    return cursor_class == CURSOR_CLASS_TRANS
+        && g_strcmp0 (cell_name, MXFRM_CELL) == 0;
+}
+
+const char *
+gnc_split_register_click_cell_name (SplitRegister *reg,
+                                    const VirtualLocation *click_loc)
+{
+    const char *direct;
+    const char *collapsed_cursor_name;
+    CellBlock *collapsed_cursor;
+    BasicCell *cell;
+
+    if (!reg || !click_loc)
+        return NULL;
+
+    /* The table maps every visible cell directly, so when the click lands
+     * on a real cell — collapsed anchor row's MXFRM, any sub-split row,
+     * etc. — just return what the table reports. */
+    direct = gnc_table_get_cell_name (reg->table, *click_loc);
+    if (direct)
+        return direct;
+
+    /* The click resolved to no cell: this happens on the expanded anchor
+     * row, where the journal-style cursor has no cell at the transfer
+     * column. Look up the same physical column in the collapsed cursor:
+     * if MXFRM_CELL lives there, return it so callers can treat the click
+     * as "Transfer column" regardless of expansion. */
+    collapsed_cursor_name = reg->use_double_line ? CURSOR_DOUBLE_LEDGER
+                                                 : CURSOR_SINGLE_LEDGER;
+    collapsed_cursor = gnc_table_layout_get_cursor (reg->table->layout,
+                                                    collapsed_cursor_name);
+    if (!collapsed_cursor)
+        return NULL;
+
+    cell = gnc_cellblock_get_cell (collapsed_cursor,
+                                   click_loc->phys_row_offset,
+                                   click_loc->phys_col_offset);
+    return cell ? cell->cell_name : NULL;
+}
+
 Transaction*
 gnc_split_register_get_current_trans (SplitRegister* reg)
 {

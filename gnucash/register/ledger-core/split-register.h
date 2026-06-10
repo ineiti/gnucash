@@ -572,6 +572,27 @@ void gnc_split_register_collapse_current_trans (SplitRegister* reg);
 /** Return TRUE if current trans is expanded and style is REG_STYLE_LEDGER. */
 gboolean gnc_split_register_current_trans_expanded (SplitRegister* reg);
 
+/** Resolve the cell name at @a click_loc using the user's intent: the
+ *  cell that exists at that physical column on the anchor transaction row,
+ *  resolved against the register's *collapsed* cursor layout. In the
+ *  expanded layout the anchor row uses a journal-style cursor that has
+ *  no cell at the transfer column, so the table's direct lookup returns
+ *  NULL even though the user is clearly aiming at "the Transfer column".
+ *  This helper papers over that asymmetry. Returns NULL when the click
+ *  is outside the anchor row or no collapsed cell maps to that column.
+ */
+const char *gnc_split_register_click_cell_name (SplitRegister *reg,
+                                                const VirtualLocation *click_loc);
+
+/** Return TRUE if a double-click on the given cell should toggle the
+ *  expand/collapse state of the current transaction.
+ *
+ *  Only the transfer (MXFRM_CELL) column on the anchor transaction row
+ *  toggles, both for expanding when collapsed and for collapsing when
+ *  expanded. */
+gboolean gnc_split_register_double_click_should_toggle (CursorClass cursor_class,
+                                                        const char *cell_name);
+
 /** Return the debit string used in the register. */
 const char* gnc_split_register_get_debit_string (SplitRegister* reg);
 

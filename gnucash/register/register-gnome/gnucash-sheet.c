@@ -797,6 +797,8 @@ gnucash_sheet_finalize (GObject *object)
 
     g_object_unref (sheet->cursor);
 
+    g_clear_pointer (&sheet->last_button_press_cell, g_free);
+
     (*G_OBJECT_CLASS(gnucash_sheet_parent_class)->finalize)(object);
 }
 
@@ -1423,6 +1425,15 @@ gnucash_sheet_event_is_double_click (GdkEventType event_type, guint button)
     return event_type == GDK_2BUTTON_PRESS && button == 1;
 }
 
+gboolean
+gnucash_sheet_get_last_click_loc (GnucashSheet *sheet, VirtualLocation *virt_loc)
+{
+    if (!sheet || !virt_loc || !sheet->last_button_press_loc_valid)
+        return FALSE;
+    *virt_loc = sheet->last_button_press_loc;
+    return TRUE;
+}
+
 static gboolean
 gnucash_sheet_button_press_event (GtkWidget *widget, GdkEventButton *event)
 {
@@ -1487,6 +1498,30 @@ gnucash_sheet_button_press_event (GtkWidget *widget, GdkEventButton *event)
     vcell = gnc_table_get_virtual_cell (table, new_virt_loc.vcell_loc);
     if (vcell == NULL)
         return TRUE;
+
+    /* Record this press so a follow-up press delivered to the cell's
+     * GtkEntry overlay (rather than back to the sheet) can be promoted
+     * to a synthetic double-click on the same cell. GDK only emits
+     * GDK_2BUTTON_PRESS when both presses land on the same gdk window,
+     * and the first click here moves the cursor and activates the cell
+     * editor, so the second click goes to the entry's window. */
+    if (event->button == 1 && event->type == GDK_BUTTON_PRESS)
+    {
+        const char *click_cell = gnc_table_get_cell_name (table, new_virt_loc);
+        sheet->last_button_press_time = event->time;
+        g_free (sheet->last_button_press_cell);
+        sheet->last_button_press_cell = g_strdup (click_cell);
+        sheet->last_button_press_loc = new_virt_loc;
+        sheet->last_button_press_loc_valid = TRUE;
+    }
+    /* Same-window double-clicks come straight through this handler; keep
+     * the click-location fresh so the registered cb sees where the actual
+     * click landed, not an older single-press. */
+    if (event->button == 1 && event->type == GDK_2BUTTON_PRESS)
+    {
+        sheet->last_button_press_loc = new_virt_loc;
+        sheet->last_button_press_loc_valid = TRUE;
+    }
 
     /* A double-click on button 1 invokes the registered double_click_cb,
      * which a higher layer (gnc-split-reg) hooks to "expand/collapse this
