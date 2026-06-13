@@ -32,6 +32,7 @@
 #include "gnucash-core-app.hpp"
 
 #include <glib/gi18n.h>
+#include <gio/gio.h>
 #include <binreloc.h>
 #include <gnc-engine.h>
 #include <gfec.h>
@@ -176,6 +177,29 @@ Gnucash::CoreApp::CoreApp (const char* app_name) : m_app_name {app_name}
      * the environment file.
      */
     gnc_environment_setup();
+
+    /* If the user has chosen a UI language via Edit -> Language, apply
+     * it before locale init so gettext picks it up. We read the
+     * gsetting directly (bypassing the gnc_prefs backend, which
+     * isn't loaded yet) so this stays robust to startup ordering. */
+    {
+        GSettingsSchemaSource *src = g_settings_schema_source_get_default();
+        GSettingsSchema *schema = src
+            ? g_settings_schema_source_lookup (src,
+                  "org.gnucash.GnuCash.general", TRUE)
+            : NULL;
+        if (schema)
+        {
+            GSettings *s = g_settings_new_full (schema, NULL, NULL);
+            gchar *lang = g_settings_get_string (s, "language");
+            if (lang && *lang)
+                g_setenv ("LANGUAGE", lang, TRUE);
+            g_free (lang);
+            g_object_unref (s);
+            g_settings_schema_unref (schema);
+        }
+    }
+
     #if defined MAC_INTEGRATION || defined __MINGW32__
     sys_locale = set_platform_locale();
     #endif

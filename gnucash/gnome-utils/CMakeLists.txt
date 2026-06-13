@@ -33,6 +33,7 @@ set (gnome_utils_SOURCES
   dialog-account.c
   dialog-doclink-utils.c
   dialog-book-close.c
+  dialog-language.c
   dialog-commodity.cpp
   dialog-dup-trans.c
   dialog-file-access.c
@@ -123,6 +124,7 @@ set (gnome_utils_HEADERS
   dialog-account.h
   dialog-doclink-utils.h
   dialog-book-close.h
+  dialog-language.h
   dialog-commodity.h
   dialog-dup-trans.h
   dialog-file-access.h

@@ -140,6 +140,11 @@
       </section>
       <section>
         <item>
+          <attribute name="label" translatable="yes">_Language…</attribute>
+          <attribute name="action">mainwin.EditLanguageAction</attribute>
+          <attribute name="tooltip" translatable="yes">Choose the language used for the GnuCash user interface</attribute>
+        </item>
+        <item>
           <attribute name="label" translatable="yes">Pr_eferences</attribute>
           <attribute name="action">mainwin.EditPreferencesAction</attribute>
           <attribute name="tooltip" translatable="yes">Edit the global preferences of GnuCash</attribute>
