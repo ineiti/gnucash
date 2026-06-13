@@ -1,5 +1,7 @@
 include(CheckSymbolExists)
 
+add_subdirectory(test)
+
 set (register_gnome_SOURCES
   combocell-gnome.c
   completioncell-gnome.c
@@ -21,6 +23,7 @@ set (register_gnome_SOURCES
 )
 
 set (register_gnome_noinst_HEADERS
+  combocell-gnome.h
   formulacell-gnome.h
   gnucash-color.h
   gnucash-cursor.h

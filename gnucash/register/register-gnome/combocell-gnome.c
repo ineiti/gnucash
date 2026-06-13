@@ -40,6 +40,7 @@
 
 #include "QuickFill.h"
 #include "combocell.h"
+#include "combocell-gnome.h"
 #include "gnc-prefs.h"
 #include "gnucash-item-edit.h"
 #include "gnucash-item-list.h"
@@ -48,6 +49,7 @@
 #include "table-allgui.h"
 #include "Account.h"
 #include "gnc-glib-utils.h"
+#include "gnc-unicode.h"
 
 #define GNC_PREF_AUTO_RAISE_LISTS "auto-raise-lists"
 
@@ -518,6 +520,48 @@ list_store_append (GtkListStore *store, char* string)
     gtk_list_store_set (store, &iter, 0, string, -1);
 }
 
+gboolean
+gnc_combocell_segments_match (const gchar* newval, const gchar* candidate,
+                              const gchar* sep)
+{
+    gchar** segments = g_strsplit (newval, sep, -1);
+    const char* search_from = candidate;
+    gboolean matched = TRUE;
+
+    for (gchar** seg = segments; *seg; ++seg)
+    {
+        int pos = 0, len = 0;
+
+        if (**seg == '\0') // empty segment matches without advancing
+            continue;
+
+        if (*search_from == '\0' || // nothing left to match against
+            !gnc_unicode_has_substring_base_chars (*seg, search_from,
+                                                   &pos, &len))
+        {
+            matched = FALSE;
+            break;
+        }
+
+        /* Advance past this match so the next segment must occur later in the
+         * candidate, mirroring the old ".*sep.*" left-to-right semantics. pos
+         * and len are character offsets, as returned by ICU. */
+        search_from = g_utf8_offset_to_pointer (search_from, pos + len);
+    }
+
+    g_strfreev (segments);
+    return matched;
+}
+
+/* Returns TRUE if every account-separator-delimited segment of newval is
+ * found, in order, inside candidate, ignoring case and diacritics. */
+static gboolean
+type_ahead_segments_match (const gchar* newval, const gchar* candidate)
+{
+    return gnc_combocell_segments_match (newval, candidate,
+                                         gnc_get_account_separator_string ());
+}
+
 /* This function looks through full_store for a partial match with newval and
  * returns the first match (which must be subsequently freed). It fills out
  * box->item_list with found matches.
@@ -530,15 +574,6 @@ gnc_combo_cell_type_ahead_search (const gchar* newval,
     PopBox* box = cell->cell.gui_private;
     int num_found = 0;
     gchar* match_str = NULL;
-    const char* sep = gnc_get_account_separator_string ();
-    char* escaped_sep = g_regex_escape_string (sep, -1);
-    char* escaped_newval = g_regex_escape_string (newval, -1);
-    gchar* newval_rep = g_strdup_printf (".*%s.*", escaped_sep);
-    GRegex* regex0 = g_regex_new (escaped_sep, 0, 0, NULL);
-    char* rep_str = g_regex_replace_literal (regex0, escaped_newval, -1, 0,
-                                             newval_rep, 0, NULL);
-    char* normal_rep_str = g_utf8_normalize (rep_str, -1, G_NORMALIZE_NFC);
-    GRegex *regex = g_regex_new (normal_rep_str, G_REGEX_CASELESS, 0, NULL);
 
     gboolean valid = gtk_tree_model_get_iter_first (GTK_TREE_MODEL (full_store),
                                                     &iter);
@@ -547,13 +582,6 @@ gnc_combo_cell_type_ahead_search (const gchar* newval,
      * large.
      */
     static const gint MAX_NUM_MATCHES = 30;
-
-    g_free (normal_rep_str);
-    g_free (rep_str);
-    g_free (newval_rep);
-    g_free (escaped_sep);
-    g_free (escaped_newval);
-    g_regex_unref (regex0);
 
     block_list_signals (cell); //Prevent recursion from gtk_tree_view signals.
     gnc_item_edit_hide_popup (box->item_edit);
@@ -572,18 +600,16 @@ gnc_combo_cell_type_ahead_search (const gchar* newval,
         gnc_item_list_set_temp_store (box->item_list, NULL);
         gnc_item_edit_show_popup (box->item_edit);
         box->list_popped = TRUE;
-        goto cleanup;
+        return NULL;
     }
 
     while (valid && num_found < MAX_NUM_MATCHES)
     {
         gchar* str_data = NULL;
-        gchar* normalized_str_data = NULL;
         gtk_tree_model_get (GTK_TREE_MODEL (full_store), &iter, 0,
                             &str_data, -1);
-        normalized_str_data = g_utf8_normalize (str_data, -1, G_NORMALIZE_NFC);
 
-        if (g_regex_match (regex, normalized_str_data, 0, NULL))
+        if (type_ahead_segments_match (newval, str_data))
         {
             if (!num_found)
                 match_str = g_strdup (str_data);
@@ -591,7 +617,6 @@ gnc_combo_cell_type_ahead_search (const gchar* newval,
             list_store_append (box->tmp_store, str_data);
         }
         g_free (str_data);
-        g_free (normalized_str_data);
         valid = gtk_tree_model_iter_next (GTK_TREE_MODEL (full_store), &iter);
     }
 
@@ -602,8 +627,6 @@ gnc_combo_cell_type_ahead_search (const gchar* newval,
         box->list_popped = TRUE;
     }
 
-cleanup:
-    g_regex_unref (regex);
     return match_str;
 }
 
