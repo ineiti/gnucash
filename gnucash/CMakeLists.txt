@@ -102,6 +102,8 @@ add_executable (gnucash
     ${gnucash_noinst_HEADERS}
 )
 
+set_target_properties(gnucash PROPERTIES OUTPUT_NAME "gnucash${GNUCASH_APP_SUFFIX}")
+
 target_compile_definitions(gnucash PRIVATE -DG_LOG_DOMAIN=\"gnc.bin\")
 
 target_link_libraries (gnucash
@@ -130,6 +132,8 @@ add_executable (gnucash-cli
     ${GNUCASH_RESOURCE_FILE}
     ${gnucash_noinst_HEADERS}
 )
+
+set_target_properties(gnucash-cli PROPERTIES OUTPUT_NAME "gnucash${GNUCASH_APP_SUFFIX}-cli")
 
 if (MINGW)
     target_link_options(gnucash-cli PRIVATE -mconsole)
@@ -170,7 +174,7 @@ install(TARGETS gnucash gnucash-cli DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 
 set(TOP_SRC_DIR ${CMAKE_SOURCE_DIR})
-set(GNUCASH_BIN_INSTALL_NAME "gnucash")
+set(GNUCASH_BIN_INSTALL_NAME "gnucash${GNUCASH_APP_SUFFIX}")
 
 set(VALGRIND_OUTDIR ${BINDIR_BUILD})
 

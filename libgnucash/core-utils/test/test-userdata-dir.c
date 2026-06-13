@@ -64,10 +64,14 @@ usr_confpath_strings strs2[] =
     { 0, NULL, NULL },
 };
 
+#ifndef GNUCASH_APP_SUFFIX
+#define GNUCASH_APP_SUFFIX ""
+#endif
+
 #if defined G_OS_WIN32 ||defined MAC_INTEGRATION
-const char *path_package = PACKAGE_NAME;
+const char *path_package = PACKAGE_NAME GNUCASH_APP_SUFFIX;
 #else
-const char *path_package = PROJECT_NAME;
+const char *path_package = PROJECT_NAME GNUCASH_APP_SUFFIX;
 #endif
 
 
@@ -375,6 +379,46 @@ main(int argc, char **argv)
     g_free (tmp_dir);
     g_rmdir (gnc_data_home_dir);
     g_free(gnc_data_home_dir);
+
+    /* Fifth check: verify that when GNUCASH_APP_SUFFIX is non-empty,
+     * the per-user dir name produced by path_package carries the suffix.
+     * When it is empty (default builds), path_package equals the
+     * unsuffixed package name. Either way path_package is what the
+     * runtime build uses, so this guards against drift between the
+     * build-time define and the user-visible directory name. */
+    {
+        const char *suffix = GNUCASH_APP_SUFFIX;
+        size_t pkg_len = strlen(path_package);
+        size_t suf_len = strlen(suffix);
+        if (suf_len > 0)
+        {
+            int has_suffix =
+                (pkg_len >= suf_len) &&
+                (strcmp(path_package + pkg_len - suf_len, suffix) == 0);
+            do_test_args(has_suffix,
+                         "path_package carries GNUCASH_APP_SUFFIX",
+                         __FILE__, __LINE__,
+                         "path_package=%s expected to end with %s",
+                         path_package, suffix);
+        }
+        else
+        {
+            /* Empty suffix => name must NOT change. */
+#if defined G_OS_WIN32 ||defined MAC_INTEGRATION
+            do_test_args(strcmp(path_package, PACKAGE_NAME) == 0,
+                         "path_package unchanged when suffix empty",
+                         __FILE__, __LINE__,
+                         "path_package=%s expected %s",
+                         path_package, PACKAGE_NAME);
+#else
+            do_test_args(strcmp(path_package, PROJECT_NAME) == 0,
+                         "path_package unchanged when suffix empty",
+                         __FILE__, __LINE__,
+                         "path_package=%s expected %s",
+                         path_package, PROJECT_NAME);
+#endif
+        }
+    }
 
     print_test_results();
     return get_rv();

@@ -63,6 +63,7 @@ target_link_libraries(gnc-core-utils
 target_compile_definitions(gnc-core-utils
     PRIVATE
         G_LOG_DOMAIN=\"gnc.core-utils\"
+        GNUCASH_APP_SUFFIX=\"${GNUCASH_APP_SUFFIX}\"
         $<$<BOOL:${BUILDING_FROM_VCS}>:GNC_VCS=\"git\">
         ${GTK_MAC_CFLAGS_OTHER})
 
