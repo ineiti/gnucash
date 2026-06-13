@@ -30,7 +30,11 @@
 
 #include <config.h>
 #include <glib.h>
+#include <gdk/gdk.h>           /* defines GDK_WINDOWING_X11 when the X11 backend is built */
 #include <gdk/gdkkeysyms.h>
+#ifdef GDK_WINDOWING_X11
+#include <gdk/gdkx.h>           /* GDK_IS_X11_DISPLAY */
+#endif
 
 #include "gnucash-sheet.h"
 #include "gnucash-sheetP.h"
@@ -1425,6 +1429,31 @@ gnucash_sheet_event_is_double_click (GdkEventType event_type, guint button)
     return event_type == GDK_2BUTTON_PRESS && button == 1;
 }
 
+/* TRUE when the GUI is talking to an X11 server (as opposed to a native
+ * macOS Quartz or Wayland backend). Used to decide whether to also accept
+ * the Mod2 modifier for the jump gesture: when GnuCash is displayed
+ * through XQuartz on macOS the Command key is delivered as Mod2 rather
+ * than Meta, and XQuartz cannot be told apart from a normal Linux X.Org
+ * server at runtime (both report the same vendor string). We therefore
+ * accept Mod2 on any X11 display. The trade-off is that on a Linux X11
+ * session with NumLock active (NumLock is usually Mod2) a plain primary
+ * click on the account cell could be read as a jump; that is a benign,
+ * reversible action and the only realistic false positive.
+ *
+ * A native macOS .app is built against the Quartz GDK backend, where this
+ * returns FALSE and Command arrives as Meta, so Cmd-click works there
+ * without Mod2. */
+static gboolean
+gnucash_sheet_display_is_x11 (void)
+{
+#ifdef GDK_WINDOWING_X11
+    GdkDisplay *display = gdk_display_get_default ();
+    return display && GDK_IS_X11_DISPLAY (display);
+#else
+    return FALSE;
+#endif
+}
+
 gboolean
 gnucash_sheet_get_last_click_loc (GnucashSheet *sheet, VirtualLocation *virt_loc)
 {
@@ -1432,6 +1461,33 @@ gnucash_sheet_get_last_click_loc (GnucashSheet *sheet, VirtualLocation *virt_loc
         return FALSE;
     *virt_loc = sheet->last_button_press_loc;
     return TRUE;
+}
+
+gboolean
+gnucash_sheet_event_is_xfrm_modifier_click (GdkEventType event_type,
+                                            guint button, guint state)
+{
+    /* GDK_META_MASK covers the CMD key on a native macOS (Quartz) build,
+     * GDK_CONTROL_MASK covers Ctrl on Linux/Windows. On X11 we also accept
+     * Mod2, which is how XQuartz delivers the Mac Command key (see
+     * gnucash_sheet_display_is_x11). */
+    guint modifiers = GDK_META_MASK | GDK_CONTROL_MASK;
+    if (gnucash_sheet_display_is_x11 ())
+        modifiers |= GDK_MOD2_MASK;
+    return event_type == GDK_BUTTON_PRESS
+        && button == 1
+        && (state & modifiers) != 0;
+}
+
+gboolean
+gnucash_sheet_cell_name_is_account (const char *cell_name)
+{
+    /* XFRM_CELL ("account") is the transfer column in expanded split rows;
+     * MXFRM_CELL ("transfer") is the same column in the collapsed anchor
+     * row of the normal register view. Accept either so the jump gesture
+     * works regardless of expansion state. */
+    return g_strcmp0 (cell_name, XFRM_CELL) == 0
+        || g_strcmp0 (cell_name, MXFRM_CELL) == 0;
 }
 
 static gboolean
@@ -1574,6 +1630,28 @@ gnucash_sheet_button_press_event (GtkWidget *widget, GdkEventButton *event)
     {
         if (sheet->open_doclink_cb)
             (sheet->open_doclink_cb)(sheet->open_doclink_cb_data, NULL);
+    }
+
+    /* CMD-click (macOS) / Ctrl-click (Linux) on the account cell of a
+     * split jumps to that account's register. The cursor was already
+     * moved to the clicked split by gnucash_sheet_cursor_move above so
+     * the higher-level "jump" handler can simply read the current split.
+     *
+     * The transfer column is named XFRM_CELL ("account") in expanded
+     * split rows but MXFRM_CELL ("transfer") in the collapsed anchor row
+     * of the normal register view, so accept either — otherwise the
+     * gesture only works in the expanded view. */
+    {
+        const char *clicked = gnc_table_get_cell_name (table, new_virt_loc);
+        if (gnucash_sheet_event_is_xfrm_modifier_click (event->type,
+                                                        event->button,
+                                                        event->state)
+            && gnucash_sheet_cell_name_is_account (clicked))
+        {
+            if (sheet->xfrm_modifier_click_cb)
+                (sheet->xfrm_modifier_click_cb)(
+                    sheet->xfrm_modifier_click_cb_data, NULL);
+        }
     }
 
     if (button_1)

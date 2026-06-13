@@ -121,6 +121,7 @@ void gsr_default_doclink_open_handler ( GNCSplitReg *w );
 void gsr_default_doclink_remove_handler ( GNCSplitReg *w );
 static void gsr_default_doclink_from_sheet_handler ( GNCSplitReg *w );
 static void gsr_default_double_click_from_sheet_handler ( GNCSplitReg *w );
+static void gsr_default_xfrm_modifier_click_from_sheet_handler ( GNCSplitReg *w );
 
 static void gsr_emit_simple_signal       ( GNCSplitReg *gsr, const char *sigName );
 static void gsr_emit_help_changed        ( GnucashRegister *reg, gpointer user_data );
@@ -466,6 +467,10 @@ gsr_create_table( GNCSplitReg *gsr )
     // setup the callback for double-clicking on a transaction row
     gnucash_register_set_double_click_cb (gsr->reg,
         (GFunc)gsr_default_double_click_from_sheet_handler, gsr);
+
+    // setup the callback for CMD/Ctrl-clicking on an account cell
+    gnucash_register_set_xfrm_modifier_click_cb (gsr->reg,
+        (GFunc)gsr_default_xfrm_modifier_click_from_sheet_handler, gsr);
 
     gtk_widget_show ( GTK_WIDGET(gsr->reg) );
     g_signal_connect (gsr->reg, "activate_cursor",
@@ -1397,6 +1402,14 @@ gsr_default_double_click_from_sheet_handler (GNCSplitReg *gsr)
         reg, !gnc_split_register_current_trans_expanded (reg));
 }
 
+static void
+gsr_default_xfrm_modifier_click_from_sheet_handler (GNCSplitReg *gsr)
+{
+    if (!gsr)
+        return;
+    gsr_emit_simple_signal (gsr, "jump");
+}
+
 void
 gsr_default_delete_handler( GNCSplitReg *gsr, gpointer data )
 {
@@ -1912,7 +1925,9 @@ gnc_split_reg_new_trans_cb (GtkWidget *widget, gpointer data)
 void
 gsr_default_jump_handler( GNCSplitReg *gsr, gpointer data )
 {
-    g_assert_not_reached();
+    /* The actual jump is performed by a listener wired up by the
+     * GncPluginPageRegister, which has access to the page action group.
+     * If no listener is connected, the signal is a no-op. */
 }
 
 void

@@ -189,6 +189,8 @@ static void gnc_plugin_page_help_changed_cb (GNCSplitReg* gsr,
                                              GncPluginPageRegister* page);
 static void gnc_plugin_page_popup_menu_cb (GNCSplitReg* gsr,
                                            GncPluginPageRegister* page);
+static void gnc_plugin_page_register_jump_from_sheet_cb (GNCSplitReg *gsr,
+                                                         gpointer user_data);
 static void gnc_plugin_page_register_refresh_cb (GHashTable* changes,
                                                  gpointer user_data);
 static void gnc_plugin_page_register_close_cb (gpointer user_data);
@@ -1170,6 +1172,10 @@ gnc_plugin_page_register_create_widget (GncPluginPage* plugin_page)
 
     g_signal_connect (G_OBJECT (gsr), "show-popup-menu",
                       G_CALLBACK (gnc_plugin_page_popup_menu_cb),
+                      page);
+
+    g_signal_connect (G_OBJECT (gsr), "jump",
+                      G_CALLBACK (gnc_plugin_page_register_jump_from_sheet_cb),
                       page);
 
     reg = gnc_ledger_display_get_split_register (priv->ledger);
@@ -3351,6 +3357,17 @@ jump_multiple_splits (Account* account, Split *split)
 
     // If there's only one other account, use that one
     return jump_multiple_splits_by_single_account (account, split);
+}
+
+/* Adapter so the "jump" GNCSplitReg signal can drive the same code path
+ * as the JumpTransactionAction menu item. The signal is emitted when the
+ * user CMD/Ctrl-clicks on an account cell; the cursor is already on the
+ * clicked split. */
+static void
+gnc_plugin_page_register_jump_from_sheet_cb (GNCSplitReg *gsr,
+                                             gpointer    user_data)
+{
+    gnc_plugin_page_register_cmd_jump (NULL, NULL, user_data);
 }
 
 static void

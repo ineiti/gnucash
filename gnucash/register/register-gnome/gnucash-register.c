@@ -642,3 +642,17 @@ gnucash_register_set_double_click_cb (GnucashRegister *reg,
 }
 
 
+void
+gnucash_register_set_xfrm_modifier_click_cb (GnucashRegister *reg,
+                                             GFunc cb, gpointer cb_data)
+{
+    GnucashSheet *sheet;
+
+    if (!reg || !reg->sheet)
+        return;
+    sheet = GNUCASH_SHEET(reg->sheet);
+    sheet->xfrm_modifier_click_cb = cb;
+    sheet->xfrm_modifier_click_cb_data = cb_data;
+}
+
+
