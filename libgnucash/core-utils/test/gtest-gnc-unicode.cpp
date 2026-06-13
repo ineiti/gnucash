@@ -153,7 +153,10 @@ TEST (GncUnicode, test_ss_base_chars_strips_diacritics)
         "aines", "Membres a\xc3\xaen\xc3\xa9s", &pos, &len);
     EXPECT_TRUE (result);
     EXPECT_EQ (8, pos);
-    EXPECT_EQ (7, len); /* matches "aînés" — 5 codepoints, 7 UTF-8 bytes */
+    /* pos and len are reported in code units (BMP codepoints here), matching
+       ICU's getMatchedStart/getMatchedLength and how callers feed them into
+       g_utf8_substring. "aînés" is 5 codepoints. */
+    EXPECT_EQ (5, len);
 }
 
 TEST (GncUnicode, test_ss_base_chars_strips_diacritics_capital)
