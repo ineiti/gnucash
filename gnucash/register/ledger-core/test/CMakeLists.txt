@@ -2,6 +2,7 @@
 set(SPLIT_REG_TEST_SOURCES
     test-split-register.c
     utest-split-register-copy-ops.c
+    utest-split-register-double-click.c
 )
 
 set(SPLIT_REG_TEST_INCLUDE_DIRS

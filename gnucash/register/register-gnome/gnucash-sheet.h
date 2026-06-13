@@ -116,6 +116,29 @@ gboolean gnucash_sheet_is_read_only (GnucashSheet *sheet);
 
 void gnucash_sheet_set_has_focus (GnucashSheet *sheet, gboolean has_focus);
 
+/** Decide whether a button-press event represents a double-click on the
+ * left mouse button. Pure function so it can be unit-tested without a
+ * live GnucashSheet widget.
+ *
+ * @param event_type The GdkEventType from the GdkEventButton.
+ * @param button     The button number from the GdkEventButton.
+ * @return TRUE when the event is a double-click on button 1.
+ */
+gboolean gnucash_sheet_event_is_double_click (GdkEventType event_type,
+                                              guint button);
+
+/** Return the virtual location of the most recent left mouse button press
+ * the sheet (or its overlaid cell editor) processed. The location reflects
+ * where the *click* landed, which may not match the cursor's current
+ * position when a callback runs after follow-on edits or layout changes.
+ *
+ * @param sheet    the sheet to query
+ * @param virt_loc out-param filled with the recorded virtual location
+ * @return TRUE when a recent click location is available, FALSE otherwise
+ */
+gboolean gnucash_sheet_get_last_click_loc (GnucashSheet *sheet,
+                                           VirtualLocation *virt_loc);
+
 #ifdef __cplusplus
 }
 #endif

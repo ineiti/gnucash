@@ -87,6 +87,19 @@ struct _GnucashSheet
     gboolean grabbed; /* has the grab */
     gdouble button_x, button_y;
 
+    /* Time of the most recent button-1 press that the sheet handled
+     * itself. Used by the item-edit overlay to coalesce two presses
+     * that GTK does not promote to GDK_2BUTTON_PRESS because they
+     * land on different gdk windows (sheet first, entry second). */
+    guint32 last_button_press_time;
+    char *last_button_press_cell;
+
+    /* Virtual location of the most recent button-1 press, retained so the
+     * registered double-click callback can act on where the *click* landed
+     * rather than on whatever cell the cursor currently occupies. */
+    VirtualLocation last_button_press_loc;
+    gboolean last_button_press_loc_valid;
+
     guint insert_signal;
     guint delete_signal;
 
@@ -98,6 +111,9 @@ struct _GnucashSheet
 
     GFunc open_doclink_cb;
     gpointer open_doclink_cb_data;
+
+    GFunc double_click_cb;
+    gpointer double_click_cb_data;
 
     int pos, bound; /** Corresponds to GtkEditable's current_pos and selection_bound */
 
