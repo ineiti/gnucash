@@ -78,6 +78,11 @@
         The numbers are the X and Y coordinates of the top left corner of the window
         followed by the width and height of the window.</description>
     </key>
+    <key name="expanded-rows" type="as">
+      <default>[]</default>
+      <summary>Account rows expanded the last time the picker was used</summary>
+      <description>List of GtkTreePath strings (e.g. "0:2:1") for the rows that were expanded when the account picker was closed. Restored next time the picker opens so the user does not lose their place.</description>
+    </key>
   </schema>
 
   <schema id="org.gnucash.GnuCash.dialogs.import.generic.transaction-list" path="/org/gnucash/GnuCash/dialogs/import/generic/transaction-list/">

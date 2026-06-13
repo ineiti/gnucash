@@ -169,3 +169,112 @@ TEST_F(ImportMatcherTest, test_subaccount_match_internal_space)
     ASSERT_NE(nullptr, found);
     EXPECT_STREQ("Cash Management", xaccAccountGetName(found));
 }
+
+/* Tests for the expansion-state save/restore helpers. The picker uses
+ * these between dialog invocations so the user doesn't lose their
+ * place in the account tree. The tests build a tiny GtkTreeStore by
+ * hand so they don't depend on the rest of the dialog plumbing. */
+
+class TreeExpandTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        gtk_init (nullptr, nullptr);
+        store = gtk_tree_store_new (1, G_TYPE_STRING);
+
+        gtk_tree_store_append (store, &a, nullptr);
+        gtk_tree_store_set (store, &a, 0, "A", -1);
+        gtk_tree_store_append (store, &a_a, &a);
+        gtk_tree_store_set (store, &a_a, 0, "A.A", -1);
+        gtk_tree_store_append (store, &a_b, &a);
+        gtk_tree_store_set (store, &a_b, 0, "A.B", -1);
+
+        gtk_tree_store_append (store, &b, nullptr);
+        gtk_tree_store_set (store, &b, 0, "B", -1);
+        gtk_tree_store_append (store, &b_a, &b);
+        gtk_tree_store_set (store, &b_a, 0, "B.A", -1);
+
+        view = GTK_TREE_VIEW (
+            gtk_tree_view_new_with_model (GTK_TREE_MODEL (store)));
+        g_object_ref_sink (view);
+    }
+
+    void TearDown() override
+    {
+        g_object_unref (view);
+        g_object_unref (store);
+    }
+
+    GtkTreeStore *store {};
+    GtkTreeView *view {};
+    GtkTreeIter a, a_a, a_b, b, b_a;
+};
+
+TEST_F(TreeExpandTest, CollectsNothingWhenAllCollapsed)
+{
+    gchar **paths = gnc_import_matcher_collect_expanded_rows (view);
+    ASSERT_NE (nullptr, paths);
+    EXPECT_EQ (nullptr, paths[0]);
+    g_strfreev (paths);
+}
+
+TEST_F(TreeExpandTest, CollectsExpandedRowsInTreeOrder)
+{
+    GtkTreePath *p_a = gtk_tree_model_get_path (GTK_TREE_MODEL (store), &a);
+    GtkTreePath *p_b = gtk_tree_model_get_path (GTK_TREE_MODEL (store), &b);
+    gtk_tree_view_expand_row (view, p_a, FALSE);
+    gtk_tree_view_expand_row (view, p_b, FALSE);
+    gtk_tree_path_free (p_a);
+    gtk_tree_path_free (p_b);
+
+    gchar **paths = gnc_import_matcher_collect_expanded_rows (view);
+    ASSERT_NE (nullptr, paths);
+    EXPECT_STREQ ("0", paths[0]);
+    EXPECT_STREQ ("1", paths[1]);
+    EXPECT_EQ (nullptr, paths[2]);
+    g_strfreev (paths);
+}
+
+TEST_F(TreeExpandTest, RestoreReExpandsSavedRows)
+{
+    /* Save current (all-collapsed) state... */
+    gchar **before = gnc_import_matcher_collect_expanded_rows (view);
+    EXPECT_EQ (nullptr, before[0]);
+    g_strfreev (before);
+
+    /* ...then ask the helper to restore "0" and "1" — the two top rows. */
+    const gchar *targets[] = {"0", "1", nullptr};
+    gnc_import_matcher_restore_expanded_rows (view, targets);
+
+    gchar **after = gnc_import_matcher_collect_expanded_rows (view);
+    ASSERT_NE (nullptr, after);
+    EXPECT_STREQ ("0", after[0]);
+    EXPECT_STREQ ("1", after[1]);
+    EXPECT_EQ (nullptr, after[2]);
+    g_strfreev (after);
+}
+
+TEST_F(TreeExpandTest, RestoreIgnoresUnknownPaths)
+{
+    /* Paths that point past the end of the model must be silently
+     * ignored — a saved expansion state may post-date a model that has
+     * since had rows removed. */
+    const gchar *targets[] = {"7:99", "not-a-path", "0", nullptr};
+    gnc_import_matcher_restore_expanded_rows (view, targets);
+
+    gchar **after = gnc_import_matcher_collect_expanded_rows (view);
+    ASSERT_NE (nullptr, after);
+    EXPECT_STREQ ("0", after[0]);
+    EXPECT_EQ (nullptr, after[1]);
+    g_strfreev (after);
+}
+
+TEST_F(TreeExpandTest, RestoreHandlesNullArgs)
+{
+    /* No view -> no crash, no effect. */
+    gnc_import_matcher_restore_expanded_rows (nullptr, nullptr);
+    const gchar *targets[] = {"0", nullptr};
+    gnc_import_matcher_restore_expanded_rows (nullptr, targets);
+    gnc_import_matcher_restore_expanded_rows (view, nullptr);
+}
