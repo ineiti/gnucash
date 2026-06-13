@@ -139,6 +139,31 @@ gboolean gnucash_sheet_event_is_double_click (GdkEventType event_type,
 gboolean gnucash_sheet_get_last_click_loc (GnucashSheet *sheet,
                                            VirtualLocation *virt_loc);
 
+/** Decide whether a button-press event is a "modifier-click" intended
+ * to jump to the clicked account: a primary-button single press with
+ * either the Meta key (CMD on macOS) or the Control key held. Pure
+ * function so it can be unit-tested without a live sheet.
+ *
+ * @param event_type The GdkEventType from the GdkEventButton.
+ * @param button     The button number from the GdkEventButton.
+ * @param state      The modifier state from the GdkEventButton.
+ * @return TRUE when the event is a modifier-click on the primary button.
+ */
+gboolean gnucash_sheet_event_is_xfrm_modifier_click (GdkEventType event_type,
+                                                     guint button,
+                                                     guint state);
+
+/** Decide whether a clicked cell name is the transfer/account column that
+ * a modifier-click should jump from. The column is named XFRM_CELL
+ * ("account") in expanded split rows but MXFRM_CELL ("transfer") in the
+ * collapsed anchor row of the normal register view, so both must be
+ * accepted. Pure function so it can be unit-tested.
+ *
+ * @param cell_name The cell name reported for the clicked location.
+ * @return TRUE when the cell is the transfer/account column.
+ */
+gboolean gnucash_sheet_cell_name_is_account (const char *cell_name);
+
 #ifdef __cplusplus
 }
 #endif

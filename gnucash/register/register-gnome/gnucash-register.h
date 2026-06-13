@@ -89,6 +89,8 @@ void gnucash_register_set_open_doclink_cb (GnucashRegister *reg,
                                            GFunc cb, gpointer cb_data);
 void gnucash_register_set_double_click_cb (GnucashRegister *reg,
                                            GFunc cb, gpointer cb_data);
+void gnucash_register_set_xfrm_modifier_click_cb (GnucashRegister *reg,
+                                                  GFunc cb, gpointer cb_data);
 
 GnucashSheet *gnucash_register_get_sheet (GnucashRegister *reg);
 void gnucash_register_reset_sheet_layout (GnucashRegister *reg);

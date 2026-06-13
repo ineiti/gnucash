@@ -115,6 +115,9 @@ struct _GnucashSheet
     GFunc double_click_cb;
     gpointer double_click_cb_data;
 
+    GFunc xfrm_modifier_click_cb;
+    gpointer xfrm_modifier_click_cb_data;
+
     int pos, bound; /** Corresponds to GtkEditable's current_pos and selection_bound */
 
 };
