@@ -32,6 +32,7 @@
 #include "gnc-session.h"
 
 #include "gnc-ui-util.h"
+#include "gnc-unicode.h"
 #include "Account.h"
 #include "gnc-plugin-page-account-tree.h"
 #include "dialog-account.h"
@@ -240,9 +241,9 @@ get_account_info (FindAccountDialog *facc_dialog, gboolean use_saved_filter)
     accts = gnc_account_get_descendants_sorted (root);
 
     if (use_saved_filter)
-        filter_text = g_ascii_strdown (facc_dialog->saved_filter_text, -1);
+        filter_text = g_strdup (facc_dialog->saved_filter_text ? facc_dialog->saved_filter_text : "");
     else
-        filter_text = g_ascii_strdown (gtk_entry_get_text (GTK_ENTRY(facc_dialog->filter_text_entry)), -1);
+        filter_text = g_strdup (gtk_entry_get_text (GTK_ENTRY(facc_dialog->filter_text_entry)));
 
     /* disconnect the model from the treeview */
     model = gtk_tree_view_get_model (GTK_TREE_VIEW(facc_dialog->view));
@@ -252,17 +253,18 @@ get_account_info (FindAccountDialog *facc_dialog, gboolean use_saved_filter)
     // Clear the list store
     gtk_list_store_clear (GTK_LIST_STORE(model));
 
-    /* Go through list of accounts */
+    /* Go through list of accounts. Use ICU primary-strength matching so the
+       search ignores both case and diacritics, e.g. "aines" matches "aînés". */
     for (ptr = accts; ptr; ptr = g_list_next (ptr))
     {
         Account *acc = ptr->data;
         gchar   *full_name = gnc_account_get_full_name (acc);
-        gchar   *match_string = g_ascii_strdown (full_name, -1);
+        int pos = 0, len = 0;
 
-        if ((g_strcmp0 (filter_text, "") == 0) || (g_strrstr (match_string, filter_text) != NULL))
+        if (*filter_text == '\0' ||
+            gnc_unicode_has_substring_base_chars (filter_text, full_name, &pos, &len))
             fill_model (model, acc);
 
-        g_free (match_string);
         g_free (full_name);
     }
     g_free (filter_text);

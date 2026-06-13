@@ -35,6 +35,7 @@
 #include "gnc-commodity.h"
 #include "gnc-gtk-utils.h"
 #include "gnc-ui-util.h"
+#include "gnc-unicode.h"
 #include "qof.h"
 #include "gnc-session.h"
 #include "dialog-utils.h"
@@ -282,20 +283,6 @@ combo_changed_cb (GNCAccountSel *gas, gpointer combo)
         g_signal_emit_by_name (gas, "account_sel_changed");
 }
 
-static char*
-normalize_and_fold (char* utf8_string)
-{
-    char *normalized, *folded;
-    g_return_val_if_fail (utf8_string && *utf8_string, NULL);
-
-    normalized = g_utf8_normalize (utf8_string, -1, G_NORMALIZE_NFC);
-    if (!normalized)
-        return NULL;
-    folded = g_utf8_casefold (normalized, -1);
-    g_free (normalized);
-    return folded;
-}
-
 static gboolean
 completion_function (GtkEntryCompletion *completion, const char *key,
                      GtkTreeIter *iter, gpointer user_data)
@@ -307,15 +294,15 @@ completion_function (GtkEntryCompletion *completion, const char *key,
 
     gtk_tree_model_get (fmodel, iter, ACCT_COL_NAME, &full_name, -1);
 
-    if (full_name && *full_name)
+    /* Match using ICU primary-strength collation so the search ignores
+       both case and diacritics, e.g. typing "aines" matches an account
+       called "aînés". GTK normalises and casefolds the key before
+       passing it; ICU is robust to both shapes. */
+    if (full_name && *full_name && key && *key)
     {
-        gchar *full_name_folded = normalize_and_fold (full_name);
-
-        // key is normalised and casefolded
-        if (g_strrstr (full_name_folded, key) != NULL)
+        int pos = 0, len = 0;
+        if (gnc_unicode_has_substring_base_chars (key, full_name, &pos, &len))
             ret = TRUE;
-
-        g_free (full_name_folded);
     }
     g_free (full_name);
     return ret;
